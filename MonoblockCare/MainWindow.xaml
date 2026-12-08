@@ -1,0 +1,126 @@
+<Window x:Class="MonoblockCare.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Monoblock Care" Width="1080" Height="680" MinWidth="860" MinHeight="560"
+        Background="{StaticResource BgBrush}"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Левая панель, как список каналов в Discord -->
+        <Border Background="{StaticResource SidebarBrush}">
+            <DockPanel Margin="10">
+                <StackPanel DockPanel.Dock="Top" Margin="8,8,8,0">
+                    <TextBlock Text="Monoblock Care" FontSize="17" FontWeight="Bold"/>
+                    <TextBlock Text="ИНСТРУМЕНТЫ" Style="{StaticResource Muted}" FontSize="11" FontWeight="SemiBold" Margin="0,18,0,6"/>
+                </StackPanel>
+                <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="8" Text="Запуск..."/>
+                <StackPanel>
+                    <Button x:Name="NavQuiet" Tag="quiet" Content="# шум" Style="{StaticResource Channel}" Click="Nav_Click"/>
+                    <Button x:Name="NavMonitor" Tag="monitor" Content="# мониторинг" Style="{StaticResource Channel}" Click="Nav_Click"/>
+                    <Button x:Name="NavDiag" Tag="diag" Content="# диагностика" Style="{StaticResource Channel}" Click="Nav_Click"/>
+                    <Button x:Name="NavDrivers" Tag="drivers" Content="# драйверы" Style="{StaticResource Channel}" Click="Nav_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border BorderBrush="{StaticResource DarkBrush}" BorderThickness="0,0,0,1" Padding="20,0">
+                <TextBlock x:Name="PageTitle" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="24,18,24,18">
+
+                <!-- Шум: управление вентиляторами -->
+                <StackPanel x:Name="PageQuiet">
+                    <TextBlock Text="Тише, с защитой от перегрева" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,18"
+                               Text="Обороты выбранных вентиляторов растут вместе с температурой процессора и видеокарты. Пока всё холодно, они крутятся тише. Вентиляторы видеокарты программа не трогает: они работают как обычно."/>
+                    <TextBlock Text="Профиль" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                        <RadioButton x:Name="ProfQuiet" GroupName="Profile" Content="Тихо" IsChecked="True" Margin="0,0,20,0"/>
+                        <RadioButton x:Name="ProfBalanced" GroupName="Profile" Content="Баланс" Margin="0,0,20,0"/>
+                        <RadioButton x:Name="ProfAuto" GroupName="Profile" Content="Авто (BIOS)"/>
+                    </StackPanel>
+                    <CheckBox x:Name="ChkEnable" Content="Управлять выбранными вентиляторами" Margin="0,0,0,16"/>
+                    <TextBlock Text="Вентиляторы" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <StackPanel x:Name="FanList" Margin="0,0,0,10"/>
+                    <Button Content="Обновить список" Click="RescanFans_Click" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="QuietStatus" Style="{StaticResource Muted}" Margin="0,14,0,0"/>
+                </StackPanel>
+
+                <!-- Мониторинг -->
+                <DockPanel x:Name="PageMonitor" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Температуры и нагрузка" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,12"
+                                   Text="Обновляется каждые 2 секунды. Запись в лог сохраняет данные по времени: если компьютер зависнет, после перезагрузки откройте файл в папке логов и посмотрите, что было перед зависанием."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button x:Name="BtnLog" Content="Запись в лог: выкл" Click="BtnLog_Click"/>
+                            <Button Content="Открыть папку логов" Click="OpenLogs_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Alert" Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <Border Background="{StaticResource DarkBrush}" CornerRadius="6" Padding="14">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="MonitorText" FontFamily="Consolas" FontSize="13" TextWrapping="NoWrap"/>
+                        </ScrollViewer>
+                    </Border>
+                </DockPanel>
+
+                <!-- Диагностика -->
+                <DockPanel x:Name="PageDiag" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Поиск причин зависаний и починка" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,12"
+                                   Text="Ищет в журнале Windows причины выключений и зависаний, проверяет диски, восстанавливает повреждённые системные файлы (Windows скачивает эталонные копии с серверов Microsoft). Полная проверка может занять до получаса."/>
+                        <WrapPanel>
+                            <Button Content="Журнал ошибок за 7 дней" Style="{StaticResource Accent}" Click="DiagEvents_Click"/>
+                            <Button Content="Состояние дисков" Click="DiagDisks_Click"/>
+                            <Button Content="Починить системные файлы" Click="DiagRepair_Click"/>
+                            <Button Content="Проверить диск C:" Click="DiagChkdsk_Click"/>
+                            <Button Content="Тест памяти" Click="DiagMemory_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Border Background="{StaticResource DarkBrush}" CornerRadius="6" Padding="14" Margin="0,8,0,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="DiagOutput" Text="Выберите проверку выше. Результат появится здесь."/>
+                        </ScrollViewer>
+                    </Border>
+                </DockPanel>
+
+                <!-- Драйверы -->
+                <DockPanel x:Name="PageDrivers" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Драйверы и обновления" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,12"
+                                   Text="Проверяет версии и даты драйверов, устройства с ошибками. Обновления ищутся и ставятся через Windows Update (драйверы подписаны Microsoft или производителем). Последние драйверы видеокарты удобнее брать на сайте производителя кнопкой ниже."/>
+                        <WrapPanel>
+                            <Button Content="Проверить драйверы" Style="{StaticResource Accent}" Click="DrvCheck_Click"/>
+                            <Button Content="Искать обновления (Windows Update)" Click="DrvSearch_Click"/>
+                            <Button Content="Установить найденные драйверы" Click="DrvInstall_Click"/>
+                            <Button x:Name="GpuSiteButton" Visibility="Collapsed" Click="SiteButton_Click"/>
+                            <Button x:Name="OemSiteButton" Visibility="Collapsed" Click="SiteButton_Click"/>
+                            <Button Content="Настройки Windows Update" Click="WinUpdateSettings_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Border Background="{StaticResource DarkBrush}" CornerRadius="6" Padding="14" Margin="0,8,0,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="DrvOutput" Text="Нажмите «Проверить драйверы»."/>
+                        </ScrollViewer>
+                    </Border>
+                </DockPanel>
+
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
